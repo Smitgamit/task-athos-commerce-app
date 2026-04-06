@@ -10,7 +10,7 @@ export const fetchProducts = createAsyncThunk(
       const res = await axios.get(
         `${BASE_URL}/search.json?siteId=scmq7n&q=${searchText}&resultsFormat=native&page=${pagination.currentPage}`,
       );
-      console.log("res", res.data);
+
       return res.data;
     } catch (err) {
       console.log(err);
@@ -77,6 +77,10 @@ const productSlice = createSlice({
           totalResults: totalResults,
           perPage: perPage,
         };
+      })
+      .addCase(fetchProducts.rejected, (state, action) => {
+        state.isLoading = false;
+        state.error = action.error.message || "Something went wrong";
       });
   },
 });
