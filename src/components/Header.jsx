@@ -1,9 +1,24 @@
-import { useDispatch } from "react-redux";
-import { searchProducts } from "../features/productSlice";
-import { useState } from "react";
+import React, { useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  filterProducts,
+  pageReset,
+  searchProducts,
+  sortingProducts,
+  subFilterProducts,
+} from "../features/productSlice";
+import { LOGO_URL } from "../utils/API_URL";
 
-export default function Header() {
+const Header = () => {
+  const { sortingList, filterList, subFilterList } = useSelector(
+    (state) => state.products,
+  );
+  //   console.log("filterList", filterList);
   const [searchText, setSearchText] = useState("");
+  const [selectedItem, setSelectedItem] = useState("");
+  const [selectedFilter, setSelectedFilter] = useState("");
+  const [selectedSubFilter, setSelectedSubFilter] = useState("");
+
   const dispatch = useDispatch();
 
   const changeSearchText = (e) => {
@@ -11,75 +26,150 @@ export default function Header() {
   };
 
   const handleSubmitText = () => {
-    dispatch(searchProducts(searchText));
-    // dispatch(nextPage(2)); --- I need do like or i don`t know
+    dispatch(searchProducts(searchText.toLowerCase()));
+    dispatch(pageReset(1));
   };
   const clearText = () => {
     dispatch(searchProducts(""));
     setSearchText("");
+    dispatch(pageReset(1));
   };
-  /* Since I didn’t clearly understand the line below, I added page number 2 to the search request. */ /*
-You'll be able to change the page by making another request to our Search API with the "page" parameter set to the page you'd like to request.
-I've included a sample search request below that does a search for jeans and gets the 2nd page of results.
-http://api.searchspring.net/api/search/search.json?siteId=scmq7n&q=jeans&resultsFormat=native&page=2
-*/
+  const handleChangeDropDown = (event) => {
+    dispatch(pageReset(1));
+    if (event.target.value == "") {
+      dispatch(sortingProducts({}));
+      setSelectedItem("");
+    } else {
+      const sortArr = event.target.value.split(",");
+      dispatch(sortingProducts({ direction: sortArr[0], field: sortArr[1] }));
+      setSelectedItem(event.target.value);
+    }
+  };
+  const clearSorting = () => {
+    dispatch(sortingProducts({}));
+    dispatch(pageReset(1));
+    setSelectedItem("");
+  };
 
+  const handleChangeFilter = (e) => {
+    if (e.target.value == "") {
+      setSelectedFilter("");
+      dispatch(subFilterProducts({}));
+      setSelectedSubFilter("");
+    } else {
+      const selectedFilterItem = e.target.value;
+      const selectedItem = filterList.find(
+        (item) => item.field === selectedFilterItem,
+      );
+      // console.log("find", selectedItem.values);
+      setSelectedFilter(selectedFilterItem);
+      dispatch(subFilterProducts(selectedItem.values));
+      setSelectedSubFilter("");
+    }
+  };
+
+  const handleChangeSubFilter = (e) => {
+    dispatch(pageReset(1));
+    if (e.target.value == "") {
+      dispatch(filterProducts({}));
+      setSelectedSubFilter("");
+    } else {
+      const subFilterValue = e.target.value;
+      setSelectedSubFilter(e.target.value);
+      dispatch(
+        filterProducts({ field_name: selectedFilter, value: subFilterValue }),
+      );
+    }
+  };
+  const clearAllFilter = () => {
+    dispatch(pageReset(1));
+    dispatch(subFilterProducts([]));
+    dispatch(filterProducts({}));
+    setSelectedFilter("");
+    setSelectedSubFilter("");
+  };
   return (
-    <div className="relative w-full">
-      <div className="bg-[#e4caa5] h-[80px] flex items-center justify-between px-4 md:px-10">
-        <div className="md:hidden text-2xl cursor-pointer">☰</div>
-        <div className="hidden md:block w-[140px]" />
-        <div className="hidden md:flex items-center gap-4 lg:gap-6">
-          <div className="bg-[#f3f3f3] px-4 lg:px-6 py-2 rounded-full text-sm lg:text-base">
-            Home Challenge - Athos Commerce
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 md:gap-4">
-          <div
-            className="flex items-center bg-[#f3f3f3] px-3 md:px-5 py-2 rounded-full 
-                          w-[120px] sm:w-[160px] md:w-[220px] transition-all"
-          >
-            <input
-              onChange={(e) => changeSearchText(e)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  handleSubmitText();
-                }
-              }}
-              value={searchText}
-              placeholder="Search products"
-              className="bg-transparent outline-none text-sm w-full"
-            />
-            <span
-              onClick={handleSubmitText}
-              className="text-sm md:text-base ml-1 cursor-pointer"
+    <div className="header">
+      <div className="logo">
+        <img src={LOGO_URL} />
+      </div>
+      <nav>
+        <input
+          className="search-text"
+          type="text"
+          value={searchText}
+          onChange={(e) => changeSearchText(e)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              handleSubmitText();
+            }
+          }}
+          placeholder="Search Products"
+        />
+        {searchText.length > 0 && (
+          <span className="clear-text" onClick={clearText}>
+            x
+          </span>
+        )}
+        <button className="app-button" onClick={handleSubmitText}>
+          Search
+        </button>
+        SortBy :{" "}
+        <select
+          className="sort-option"
+          value={selectedItem}
+          onChange={handleChangeDropDown}
+        >
+          <option value="">All</option>
+          {sortingList?.map((item, index) => (
+            <option key={index} value={`${item.direction},${item.field}`}>
+              {item.label.toUpperCase()}
+            </option>
+          ))}
+        </select>
+        <button className="app-button" onClick={clearSorting}>
+          Clear Sorting
+        </button>
+        Filter :{" "}
+        <select
+          className="sort-option"
+          value={selectedFilter}
+          onChange={handleChangeFilter}
+        >
+          <option value="">All</option>
+          {filterList?.map((item, index) => (
+            <option key={index} value={`${item.field}`}>
+              {item.label.toUpperCase()}
+            </option>
+          ))}
+        </select>
+        {/* <button className="app-button" onClick={clearSorting}>
+          Clear
+        </button> */}
+        {subFilterList?.length > 0 && (
+          <>
+            {" "}
+            Sub Filter :{" "}
+            <select
+              className="sort-option"
+              value={selectedSubFilter}
+              onChange={handleChangeSubFilter}
             >
-              🔍
-            </span>
-            {searchText.length > 0 && (
-              <span
-                onClick={clearText}
-                className="text-sm md:text-base ml-1 cursor-pointer"
-              >
-                x
-              </span>
-            )}
-          </div>
-
-          <div className="text-xl md:text-2xl cursor-pointer">🛒</div>
-        </div>
-      </div>
-
-      <div className="absolute top-[-1px] left-4 md:left-6">
-        <div className="w-[80px] h-[80px] rounded-full bg-white shadow-lg flex items-center justify-center">
-          <img
-            src="https://static.vecteezy.com/system/resources/thumbnails/023/654/784/small/golden-logo-template-free-png.png"
-            alt="logo"
-            className="rounded-full object-cover"
-          />
-        </div>
-      </div>
+              <option value="">All</option>
+              {subFilterList?.map((item, index) => (
+                <option key={index} value={`${item.value}`}>
+                  {item.label.toUpperCase()}
+                </option>
+              ))}
+            </select>
+            <button className="app-button" onClick={clearAllFilter}>
+              Clear Filters
+            </button>{" "}
+          </>
+        )}
+      </nav>
     </div>
   );
-}
+};
+
+export default Header;

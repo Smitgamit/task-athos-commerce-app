@@ -7,24 +7,22 @@ const PaginationComponent = ({
 }) => {
   const { currentPage, totalPages } = pagination;
   return (
-    <div className="flex items-center justify-center gap-4 mt-6 py-6">
+    <div className="pagination">
       {currentPage !== 1 && (
-        <button
-          onClick={prevPageHandler}
-          className="px-4 py-2 bg-gray-200 rounded-lg"
-        >
-          Previous
+        <button className="app-button" onClick={prevPageHandler}>
+          {" "}
+          Previous{" "}
         </button>
       )}
-      <h1 className="text-lg font-medium">
+      <h3>
         {" "}
         {currentPage} / {totalPages}
-      </h1>
-
+      </h3>
       {currentPage !== totalPages && (
         <button
+          className="app-button"
           onClick={nextPageHandler}
-          className="px-4 py-2 bg-gray-200 rounded-lg"
+          //   className=""
         >
           Next
         </button>

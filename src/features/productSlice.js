@@ -5,10 +5,11 @@ import { BASE_URL } from "../utils/API_URL";
 export const fetchProducts = createAsyncThunk(
   "products/fetchProducts",
   async (_, { getState }) => {
-    const { pagination, searchText } = getState().products;
+    const { pagination, searchText, sort, filter } = getState().products;
+    const filterParam = `${filter.value ? `&filter.${filter.field_name}=${filter.value}` : ""}`;
     try {
       const res = await axios.get(
-        `${BASE_URL}/search.json?siteId=scmq7n&q=${searchText}&resultsFormat=native&page=${pagination.currentPage}`,
+        `${BASE_URL}/search.json?siteId=scmq7n&q=${searchText}&resultsFormat=native&page=${pagination.currentPage}${sort.field ? `&sort.${sort.field}=${sort.direction}` : ""}${filterParam}`,
       );
 
       return res.data;
@@ -32,7 +33,12 @@ const productSlice = createSlice({
       totalResults: 0,
       perPage: 24,
     },
-    searchText: null,
+    sortingList: [],
+    filterList: [],
+    subFilterList: [],
+    searchText: "",
+    sort: {},
+    filter: {},
   },
   reducers: {
     nextPage: (state) => {
@@ -46,8 +52,20 @@ const productSlice = createSlice({
         state.pagination.currentPage = state.pagination.previousPage;
       }
     },
+    pageReset: (state, action) => {
+      state.pagination.currentPage = action.payload;
+    },
     searchProducts: (state, action) => {
       state.searchText = action.payload;
+    },
+    sortingProducts: (state, action) => {
+      state.sort = action.payload;
+    },
+    filterProducts: (state, action) => {
+      state.filter = action.payload;
+    },
+    subFilterProducts: (state, action) => {
+      state.subFilterList = action.payload;
     },
   },
   extraReducers: (builder) => {
@@ -68,6 +86,10 @@ const productSlice = createSlice({
 
         state.isLoading = false;
         state.productsData = data?.results;
+        state.sortingList = data?.sorting?.options;
+        state.filterList = data?.facets.filter(
+          (item) => item.multiple == "single",
+        );
 
         state.pagination = {
           currentPage: currentPage,
@@ -85,6 +107,14 @@ const productSlice = createSlice({
   },
 });
 
-export const { nextPage, prevPage, searchProducts } = productSlice.actions;
+export const {
+  nextPage,
+  prevPage,
+  searchProducts,
+  sortingProducts,
+  filterProducts,
+  subFilterProducts,
+  pageReset,
+} = productSlice.actions;
 
 export default productSlice.reducer;
